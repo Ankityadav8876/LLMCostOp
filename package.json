@@ -1,0 +1,46 @@
+{
+  "name": "llmcostop",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "tsx --test tests.ts api.test.ts",
+    "build": "vite build",
+    "start": "node --env-file-if-exists=.env --import tsx server.ts",
+    "dev": "npm run build && npm start",
+    "lint": "biome lint usage.ts api.test.ts charts.tsx engine.ts main.tsx tests.ts smoke.spec.ts prompt.ts server.ts",
+    "typecheck": "tsc"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@electric-sql/pglite": "^0.6.3",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@lobehub/icons-static-svg": "^1.107.0",
+    "@types/compression": "^1.8.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/papaparse": "^5.5.3",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "compression": "^1.8.2",
+    "express": "^5.3.0",
+    "lucide-react": "^1.94.0",
+    "papaparse": "^5.7.2",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.6",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
+}
