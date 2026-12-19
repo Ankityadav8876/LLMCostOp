@@ -1,7 +1,7 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { initial } from "./engine";
+import { initial } from "../shared/engine";
 
 Object.assign(process.env, {
 	PORT: "0",
@@ -14,7 +14,8 @@ Object.assign(process.env, {
 	EMAIL_FROM: "test@example.org",
 	PROXY_HOPS: "0",
 });
-const { server, db } = await import("./server");
+const { server } = await import("../server/src/index");
+const { db } = await import("../server/src/database");
 if (!server.listening) await once(server, "listening");
 const address = server.address();
 if (!address || typeof address === "string") throw Error("Missing test port");

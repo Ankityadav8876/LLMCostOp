@@ -9,3 +9,5 @@ screens
 *.log
 *.md
 .github
+
+.lighthouse

@@ -1,4 +1,4 @@
-import { savingsSummary, cacheMinimum } from "./engine";
+import { savingsSummary, cacheMinimum } from "../shared/engine";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -10,7 +10,7 @@ import {
 	intake,
 	tasks,
 	lines,
-} from "./engine";
+} from "../shared/engine";
 test("per-million units", () => assert.equal(estimate(initial).current, 3200));
 test("monthly totals", () =>
 	assert.equal(report([initial, initial]).current, 6400));
@@ -151,7 +151,7 @@ test("low and high savings receive distinct follow-up offers", () => {
 	assert.equal(savingsSummary(report([initial])).intent, "call");
 });
 test("CSV totals are weighted by requests and reject unknown models", async () => {
-	const { parseUsage } = await import("./usage");
+	const { parseUsage } = await import("../client/src/usage");
 	const header = "model,num_model_requests,input_tokens,output_tokens\n";
 	const [line] = parseUsage(
 		`${header}gpt-6-luna,2,100,20\ngpt-6-luna,8,200,80`,
@@ -160,7 +160,7 @@ test("CSV totals are weighted by requests and reject unknown models", async () =
 	assert.throws(() => parseUsage(`${header}unknown,20,10,5`));
 });
 test("CSV includes separately billed cache tokens once", async () => {
-	const { parseUsage } = await import("./usage");
+	const { parseUsage } = await import("../client/src/usage");
 	const [line] = parseUsage(
 		"model,requests,uncached_input_tokens,cache_read_input_tokens,cache_creation_input_tokens,cache_creation_5m_input_tokens,output_tokens\nclaude-haiku-5-5,2,100,200,300,300,20",
 	);

@@ -16,7 +16,7 @@ import {
 	lines,
 	type Line,
 	type Report,
-} from "./engine";
+} from "../../shared/engine";
 
 export const logos = [
 	"openai",

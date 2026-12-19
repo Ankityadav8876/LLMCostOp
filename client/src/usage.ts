@@ -1,5 +1,5 @@
 import Papa from "papaparse";
-import { initial, models, lines } from "./engine";
+import { initial, models, lines } from "../../shared/engine";
 
 export function parseUsage(text: string) {
 	if (text.length > 1_000_000) throw Error("CSV must be under 1 MB.");

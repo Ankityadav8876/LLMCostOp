@@ -10,7 +10,25 @@ Tokenwise helps engineers and founders estimate how much of their LLM bill they 
 
 Use Node 22.15+ and npm. Run `npm ci`, then `npm run dev` and open http://127.0.0.1:3000. This builds once and starts Express. Restart after changes. Use Load example for a two-line scenario. No keys are required to calculate, store or share locally. Use one server per PGlite directory.
 
-Copy .env.example to .env for integrations. Keep it private.
+## Project structure
+
+Run npm commands from the root. One package manifest and lockfile cover the full app.
+
+| Location | Contents |
+|---|---|
+| [client/src](client/src) | React app shell, workload editor, charts, report view, browser storage, API client, CSV importer and CSS |
+| [client/public](client/public) | Provider icons, branding and sample CSV |
+| [server/src](server/src) | Express entry point, environment configuration, PostgreSQL access and AI prompt |
+| [server/src/routes](server/src/routes) | Report creation, public pages and cards, AI extraction and lead emails |
+| [shared](shared) | Typed model catalog, Zod schemas and deterministic savings calculations |
+| [tests](tests) | Engine, API and browser tests |
+| [screens](screens) | Demo, screenshots and sample report |
+
+Vite builds the client into root `dist/`. Express serves it and the API on one origin. Assignment documents stay at the root.
+
+## External services
+
+See [the integration checklist](INTEGRATIONS.md). On a fresh clone copy `.env.example` to `.env` at the root. Keep it private.
 
 | Variable | Purpose |
 |---|---|
@@ -45,7 +63,7 @@ The manual calculator previews current input and output charges. Select either t
 
 ## Usage import
 
-Choose **Import CSV** on the manual form. Use one month of model-level data with a supported model ID, request counts and total input/output tokens. See [sample CSV](public/example-usage.csv). OpenAI-style num_model_requests and Anthropic-style uncached_input_tokens with separate cache columns are supported. Exports without request counts need that column added. Averages are rounded. Review all default task, quality and discount values before calculating. Raw CSV data stays local.
+Choose **Import CSV** on the manual form. Use one month of model-level data with a supported model ID, request counts and total input/output tokens. See [sample CSV](client/public/example-usage.csv). OpenAI-style num_model_requests and Anthropic-style uncached_input_tokens with separate cache columns are supported. Exports without request counts need that column added. Averages are rounded. Review all default task, quality and discount values before calculating. Raw CSV data stays local.
 
 ## Container deployment
 

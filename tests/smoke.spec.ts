@@ -1,11 +1,14 @@
 import { test, expect } from "@playwright/test";
-test.use({ channel: process.env.BROWSER_CHANNEL || "chrome" });
+
 test("local workflow", async ({ page, request }) => {
-	const base = "http://127.0.0.1:3100";
+	const base = "/";
 	await page.goto(base);
 	await page.getByText("Workload 1").waitFor();
 	await page.evaluate(() => document.fonts.ready);
-	await page.screenshot({ path: "screens/home.png", fullPage: true });
+	await page.screenshot({
+		path: "test-results/screens/home.png",
+		fullPage: true,
+	});
 	await expect(page.locator(".bill")).toContainText("$3,200");
 	await page.getByLabel("Requests / month").fill("50000");
 	await expect(page.locator(".bill")).toContainText("$1,600");
@@ -13,7 +16,10 @@ test("local workflow", async ({ page, request }) => {
 	await expect(page.locator("#pricing")).toContainText("Claude");
 	await page.evaluate(() => window.scrollTo(0, 0));
 	await page.getByText("Describe with AI").click();
-	await page.screenshot({ path: "screens/intake.png", fullPage: true });
+	await page.screenshot({
+		path: "test-results/screens/intake.png",
+		fullPage: true,
+	});
 	await page.locator("textarea").fill("100 support calls");
 	await page.getByText("Extract workloads").click();
 	await expect(page.getByRole("status")).toContainText("offline");
@@ -22,7 +28,10 @@ test("local workflow", async ({ page, request }) => {
 	await page.getByText("Workload 2").waitFor();
 	await page.getByText("Calculate savings").click();
 	await page.getByText("Your savings report").waitFor();
-	await page.screenshot({ path: "screens/report.png", fullPage: true });
+	await page.screenshot({
+		path: "test-results/screens/report.png",
+		fullPage: true,
+	});
 	await page.getByText("6M", { exact: true }).click();
 	await expect(page.locator(".readout")).toContainText("Month 6");
 	await page.getByRole("button", { name: "Month 3", exact: true }).click();
@@ -43,7 +52,10 @@ test("local workflow", async ({ page, request }) => {
 		await page.goto(path);
 		await page.locator("h1").waitFor();
 		await page.screenshot({
-			path: path === url ? "screens/mobile-report.png" : "screens/mobile.png",
+			path:
+				path === url
+					? "test-results/screens/mobile-report.png"
+					: "test-results/screens/mobile.png",
 			fullPage: true,
 		});
 		expect(
@@ -52,11 +64,11 @@ test("local workflow", async ({ page, request }) => {
 	}
 });
 test("CSV and AI review survive reload before pricing", async ({ page }) => {
-	await page.goto("http://127.0.0.1:3100");
+	await page.goto("/");
 	await page.getByText("Import CSV").click();
 	await page
 		.getByLabel("Monthly usage CSV")
-		.setInputFiles("public/example-usage.csv");
+		.setInputFiles("client/public/example-usage.csv");
 	await page.getByText("Workload 2").waitFor();
 	await expect(page.locator(".bill")).toHaveCount(0);
 	await page.route("**/api/intake", (route) =>

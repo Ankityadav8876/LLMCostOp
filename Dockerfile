@@ -9,7 +9,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-co
 WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
-COPY package.json server.ts prompt.ts engine.ts ./
+COPY package.json ./
+COPY server/src ./server/src
+COPY shared ./shared
 ENV HOST=0.0.0.0 PORT=3000 DATA_DIR=/home/node/.data
 USER node
 EXPOSE 3000

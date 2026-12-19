@@ -1,15 +1,15 @@
 {
   "name": "llmcostop",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Tokenwise LLM cost calculator and shareable savings reports",
   "scripts": {
-    "test": "tsx --test tests.ts api.test.ts",
+    "test": "tsx --test tests/engine.test.ts tests/api.test.ts",
     "build": "vite build",
-    "start": "node --env-file-if-exists=.env --import tsx server.ts",
+    "start": "node --env-file-if-exists=.env --import tsx server/src/index.ts",
     "dev": "npm run build && npm start",
-    "lint": "biome lint usage.ts api.test.ts charts.tsx engine.ts main.tsx tests.ts smoke.spec.ts prompt.ts server.ts",
-    "typecheck": "tsc"
+    "lint": "biome lint client/src server/src shared tests vite.config.ts playwright.config.ts",
+    "typecheck": "tsc",
+    "test:e2e": "npm run build && playwright test"
   },
   "keywords": [],
   "author": "",
@@ -42,5 +42,6 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1"
-  }
+  },
+  "private": true
 }
