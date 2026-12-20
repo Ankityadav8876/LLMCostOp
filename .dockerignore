@@ -1,13 +1,31 @@
-node_modules
-.git
-.env*
+# Credentials and local databases
+**/.env*
+**/.npmrc
+**/*.key
+**/*.pem
 .data
 .devdata
-dist
-test-results
-screens
-*.log
-*.md
-.github
 
+# Dependencies and build output are generated inside Docker
+**/node_modules
+**/dist
+**/.vite
+**/*.tsbuildinfo
+
+# Keep tests/ for npm test, exclude generated artifacts
+test-results
+playwright-report
+coverage
 .lighthouse
+screens
+**/*.log
+
+# Repository metadata, editor settings and documentation
+.git
+.gitignore
+.github
+.vscode
+.idea
+**/.DS_Store
+**/Thumbs.db
+*.md
