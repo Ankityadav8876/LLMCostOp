@@ -1,4 +1,4 @@
-import { test, after } from "node:test";
+import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { initial } from "../shared/engine";
@@ -48,6 +48,9 @@ globalThis.fetch = async (url, options) => {
 		choices: [{ message: { content: JSON.stringify(output) } }],
 	});
 };
+beforeEach(async () => {
+	await db.query("DELETE FROM quotas", []);
+});
 after(async () => {
 	globalThis.fetch = localFetch;
 	server.close();
@@ -68,16 +71,29 @@ test("rejects oversize description and exhausted global budget before provider d
 		(await post("intake", { description: "a".repeat(1201) })).status,
 		400,
 	);
-	await db.query("UPDATE quotas SET hits=100 WHERE bucket LIKE 'daily:%'", []);
+	await db.query("INSERT INTO quotas(bucket,hits) VALUES ($1,100)", [
+		`daily:${new Date().toISOString().slice(0, 10)}`,
+	]);
 	const response = await post("intake", { description: "monthly chat" });
 	assert.equal(response.status, 429);
 	assert.match(await response.text(), /Daily AI budget/);
 	assert.equal(calls, before);
 });
 test("IP limit also covers alternate capitalization and trailing slash", async () => {
+	for (let i = 0; i < 5; i++)
+		assert.equal((await post("intake", {})).status, 400);
 	const res = await post("INTAKE/", { description: "monthly chat" });
 	assert.equal(res.status, 429);
 	assert.match(await res.text(), /Hourly limit/);
+});
+test("email alone is enough to request a report", async () => {
+	const { id } = await (await post("reports", [initial])).json();
+	const response = await post("leads", {
+		id,
+		contact: { email: "solo@example.org" },
+	});
+	assert.ok(response.ok);
+	assert.match(sent, /solo@example\.org/);
 });
 test("email uses canonical public URL, stored contact stays private and lead limit holds", async () => {
 	const { id } = await (await post("reports", [initial])).json();

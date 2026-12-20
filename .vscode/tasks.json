@@ -1,0 +1,9 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "Tokenwise - Local demo", "type": "npm", "script": "dev:local", "problemMatcher": [] },
+    { "label": "Tokenwise - Check database", "type": "npm", "script": "check:db", "problemMatcher": [] },
+    { "label": "Tokenwise - Run with .env", "type": "npm", "script": "dev", "problemMatcher": [] },
+    { "label": "Tokenwise - Browser tests", "type": "npm", "script": "test:e2e", "problemMatcher": [] }
+  ]
+}

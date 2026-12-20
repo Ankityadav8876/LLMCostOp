@@ -78,6 +78,18 @@ export const line = z.strictObject({
 	offPeak: z.boolean(),
 });
 export const lines = z.array(line).min(1).max(10);
+// A cleared numeric field is represented by zero until the user finishes editing.
+const draftCount = z.int().min(0).max(Number.MAX_SAFE_INTEGER);
+export const draftLines = z
+	.array(
+		line.extend({
+			requests: draftCount,
+			input: draftCount,
+			output: draftCount,
+		}),
+	)
+	.min(1)
+	.max(10);
 export type Line = z.infer<typeof line>;
 export const intake = z.strictObject({
 	workloads: z
@@ -100,21 +112,26 @@ export function cacheMinimum(provider: string) {
 	return provider === "Anthropic" ? 512 : provider === "Google" ? 4096 : 1024;
 }
 export function estimate(l: Line) {
-	const price = (m: (typeof models)[number]) => {
+	const price = (m: (typeof models)[number], requests: number) => {
 		const factor = m.provider === "DeepSeek" && l.offPeak ? 0.5 : 1;
-		const units = (l.requests * factor) / 1e6;
-		const base = (l.input * m.input + l.output * m.output) * units;
+		const base =
+			(l.input * m.input + l.output * m.output) * ((requests * factor) / 1e6);
 		const repeated = Math.floor((l.input * l.prefix) / 100);
-		const hitRate = Math.min(0.9, 1 - 1 / l.requests);
-		const average = m.read * hitRate + m.write * (1 - hitRate);
-		const cache =
-			repeated >= cacheMinimum(m.provider)
-				? Math.max(0, repeated * (m.input - average) * units)
-				: 0;
-		// On delayable requests use only the better of cache and batch.
-		const batch = m.batch
-			? (Math.max(0, base * 0.5 - cache) * l.batch) / 100
-			: 0;
+		// Each model's non-batch traffic has its own first cache miss.
+		function cacheSavings(count: number) {
+			if (count < 2 || repeated < cacheMinimum(m.provider)) return 0;
+			const hits = Math.min(count * 0.9, count - 1);
+			const saved =
+				hits * (m.input - m.read) - (count - hits) * (m.write - m.input);
+			return Math.max(0, (repeated * saved * factor) / 1e6);
+		}
+		const delayable = m.batch ? Math.floor((requests * l.batch) / 100) : 0;
+		const batchOnly = requests ? base * 0.5 * (delayable / requests) : 0;
+		const cacheOnly = cacheSavings(requests);
+		const regularCache = cacheSavings(requests - delayable);
+		const useBatch = batchOnly + regularCache > cacheOnly;
+		const batch = useBatch ? batchOnly : 0;
+		const cache = useBatch ? regularCache : cacheOnly;
 		return {
 			...m,
 			base,
@@ -124,24 +141,33 @@ export function estimate(l: Line) {
 			tier: Number(m.levels[tasks.indexOf(l.task)]),
 		};
 	};
-	const ranked = models.map(price).sort((a, b) => a.total - b.total);
-	const cur = ranked.find((m) => m.name === l.model);
-	if (!cur) throw new Error("Unknown model");
+	const rank = (requests: number) =>
+		models.map((m) => price(m, requests)).sort((a, b) => a.total - b.total);
+	const ranked = rank(l.requests);
+	const currentModel = models.find((m) => m.name === l.model);
+	if (!currentModel) throw new Error("Unknown model");
+	const cur = price(currentModel, l.requests);
 	const floor = qualities.indexOf(l.quality);
 	const options = ranked.filter((m) => m.tier >= floor);
 	const best = options[0];
-	const easy = ranked[0];
-	const mix = cur.total * 0.7 + easy.total * 0.3;
-	const route =
-		floor === 1 && cur.tier >= floor && mix < Math.min(cur.total, best.total);
+	const routedRequests = Math.floor((l.requests * 30) / 100);
+	const easy = routedRequests ? rank(routedRequests)[0] : cur;
+	const retained = price(currentModel, l.requests - routedRequests);
+	const mix = retained.total + easy.total;
+	const canRoute =
+		floor === 1 &&
+		cur.tier >= floor &&
+		easy.name !== cur.name &&
+		easy.tier === 0 &&
+		mix < cur.total;
+	const route = canRoute && mix < best.total;
 	// Never book savings on an ineligible workload without an affordable replacement.
 	const blocked = cur.tier < floor && best.total > cur.base;
 	const switchModel =
 		!route && !blocked && (cur.tier < floor || best.total < cur.total);
 	const target = route ? easy : switchModel ? best : cur;
-	const share = route ? 0.3 : 1;
 	const blend = (k: "base" | "cache" | "batch" | "total") =>
-		cur[k] * (1 - share) + target[k] * share;
+		route ? retained[k] + easy[k] : target[k];
 	const delta = cur.base - blend("base");
 	const remaining = blocked ? cur.base : blend("total");
 	const committed = blocked ? 0 : remaining * 0.2;
@@ -154,12 +180,13 @@ export function estimate(l: Line) {
 	};
 	return {
 		line: l,
+		routedRequests: route ? routedRequests : 0,
 		blocked,
 		alternatives: {
 			switchCost: best.total,
 			switchName: best.name,
-			routeCost:
-				floor !== 2 && cur.tier >= floor && easy.total < cur.total ? mix : null,
+			routeCost: canRoute ? mix : null,
+			routeRequests: routedRequests,
 			routeName: easy.name,
 			stayCost: cur.tier >= floor ? cur.total : null,
 		},
@@ -170,7 +197,7 @@ export function estimate(l: Line) {
 		options: options.slice(0, 3),
 		changes,
 		reason: route
-			? "Keep 70% on the current model and test easy requests on the cheapest option."
+			? "Test the cheapest option on easy requests and keep the rest on your current model."
 			: switchModel
 				? "Lowest estimated cost at your requested task tier after cache and batch discounts."
 				: cur.tier < floor

@@ -7,10 +7,10 @@ import { Router } from "express";
 export const leads = Router();
 const contact = z.strictObject({
 	email: z.email().max(254),
-	company: z.string().max(100),
-	role: z.string().max(80),
-	band: z.string().max(30),
-	intent: z.enum(["report", "alerts", "call"]),
+	company: z.string().max(100).default(""),
+	role: z.string().max(80).default(""),
+	band: z.string().max(30).default(""),
+	intent: z.enum(["report", "alerts", "call"]).default("report"),
 });
 leads.post("/api/leads", async (req, res) => {
 	const id = z.uuid().parse(req.body?.id);

@@ -1,6 +1,24 @@
 import { savingsSummary, cacheMinimum } from "../shared/engine";
 import { test } from "node:test";
+import { postgresOptions } from "../server/src/postgres";
 import assert from "node:assert/strict";
+test("Neon DNS fallback requires explicit opt-in and keeps TLS hostname verification", () => {
+	const uri = "postgresql://example.neon.tech/db?sslmode=require";
+	const normal = postgresOptions(uri, "");
+	assert.equal(normal.stream, undefined);
+	const local = postgresOptions(uri, "google");
+	assert.equal(typeof local.stream, "function");
+	const target = new URL(local.connectionString ?? "");
+	assert.equal(target.hostname, "example.neon.tech");
+	assert.equal(target.searchParams.get("sslmode"), "verify-full");
+	assert.equal(local.enableChannelBinding, true);
+});
+test("other PostgreSQL servers keep their connection and resolver settings", () => {
+	const uri = "postgresql://localhost:5432/test";
+	const config = postgresOptions(uri, "google");
+	assert.equal(config.connectionString, uri);
+	assert.equal(config.stream, undefined);
+});
 import {
 	initial,
 	estimate,
@@ -12,6 +30,60 @@ import {
 	lines,
 } from "../shared/engine";
 test("per-million units", () => assert.equal(estimate(initial).current, 3200));
+test("a single request cannot be split across models or batched fractionally", () => {
+	const row = estimate({
+		...initial,
+		model: "Mistral 5 Flash",
+		requests: 1,
+		batch: 50,
+	});
+	assert.equal(row.route, false);
+	assert.equal(row.alternatives.routeCost, null);
+	assert.equal(row.changes["Batch processing"], 0);
+});
+test("a cache miss on each routed model is charged independently", () => {
+	const line = {
+		...initial,
+		model: "Mistral 5 Flash",
+		requests: 4,
+		input: 3500,
+		prefix: 60,
+		batch: 0,
+	};
+	const row = estimate(line);
+	assert.equal(row.route, true);
+	assert.equal(row.routedRequests, 1);
+	assert.ok(
+		Math.abs(
+			row.changes["Prompt caching"] - (2 * 2100 * (0.21 - 0.025)) / 1e6,
+		) < 1e-12,
+	);
+});
+test("full batch pricing replaces smaller cache savings in the attribution", () => {
+	const row = estimate({
+		...initial,
+		quality: qualities[2],
+		input: 5000,
+		prefix: 85,
+		output: 6000,
+		batch: 100,
+	});
+	assert.equal(row.changes["Prompt caching"], 0);
+	assert.equal(row.changes["Batch processing"], row.options[0].base / 2);
+});
+test("CSV rejects contradictory volume and duplicate headers", async () => {
+	const { parseUsage } = await import("../client/src/usage");
+	assert.throws(() =>
+		parseUsage(
+			"model,requests,input_tokens,output_tokens\ngpt-6-luna,0,1,5\ngpt-6-luna,2,100,20",
+		),
+	);
+	assert.throws(() =>
+		parseUsage(
+			"model,requests,input_tokens,input_tokens,output_tokens\ngpt-6-luna,2,1,100,20",
+		),
+	);
+});
 test("monthly totals", () =>
 	assert.equal(report([initial, initial]).current, 6400));
 test("frontier never routes down", () => {

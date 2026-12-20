@@ -23,6 +23,7 @@ import {
 	providers,
 	tasks,
 	qualities,
+	draftLines,
 	lines,
 	type Line,
 } from "../../shared/engine";
@@ -105,7 +106,7 @@ export function Editor() {
 		}
 	}
 	const [items, set] = useState<Line[]>(
-		() => lines.safeParse(load("draft", null)).data || [initial],
+		() => draftLines.safeParse(load("draft", null)).data || [initial],
 	);
 	const [inferred, mark] = useState<string[][]>(() => load("marks", []));
 	const [ai, toggle] = useState(() => load<string>("mode", "manual") === "ai"),
@@ -119,14 +120,19 @@ export function Editor() {
 		save("description", description);
 		save("mode", ai ? "ai" : "manual");
 	}, [items, inferred, description, ai, review]);
-	function replace(values: Line[], marks: string[][] = []) {
+	function replace(
+		values: Line[],
+		marks: string[][] = [],
+		pending = marks.length > 0,
+	) {
 		set(values);
-		setReview(marks.length > 0);
+		setReview(pending);
 		mark(marks);
 		toggle(false);
 		say("");
 	}
 	async function submit() {
+		if (busy) return;
 		wait(true);
 		say("");
 		try {
@@ -276,6 +282,7 @@ export function Editor() {
 																...items.map((_, j) => inferred[j] || []),
 																inferred[i] || [],
 															],
+															review,
 														)
 													}
 												>
@@ -298,6 +305,7 @@ export function Editor() {
 															? replace(
 																	items.filter((_, j) => i !== j),
 																	inferred.filter((_, j) => i !== j),
+																	review,
 																)
 															: replace([initial])
 													}
@@ -370,6 +378,14 @@ export function Editor() {
 														<input
 															required
 															inputMode="numeric"
+															ref={(input) => {
+																const max = [1e9, 100000, 16000][n];
+																input?.setCustomValidity(
+																	l[k] > max
+																		? `Maximum ${max.toLocaleString()}`
+																		: "",
+																);
+															}}
 															pattern="[0-9,]+"
 															value={l[k] ? l[k].toLocaleString("en-US") : ""}
 															onChange={(e) => {
@@ -377,12 +393,6 @@ export function Editor() {
 																	e.target.value.replaceAll(",", ""),
 																);
 																if (Number.isSafeInteger(val) && val >= 0) {
-																	const max = [1e9, 100000, 16000][n];
-																	e.target.setCustomValidity(
-																		val > max
-																			? `Maximum ${max.toLocaleString()}`
-																			: "",
-																	);
 																	edit({ [k]: val });
 																}
 															}}

@@ -9,7 +9,11 @@ export function parseUsage(text: string) {
 		skipEmptyLines: "greedy",
 		transformHeader: (s) => s.trim().toLowerCase().replace(/[ -]+/g, "_"),
 	});
-	if (result.errors.length || !result.data.length)
+	if (
+		result.errors.length ||
+		!result.data.length ||
+		Object.keys(result.meta.renamedHeaders ?? {}).length
+	)
 		throw Error("Check the CSV header, quoting and column count.");
 	const totals = new Map<
 		string,
@@ -42,19 +46,19 @@ export function parseUsage(text: string) {
 			input: 0,
 			output: 0,
 		};
-		entry.requests += count(
+		const requests = count(
 			"num_model_requests",
 			"requests",
 			"request_count",
 			"num_requests",
 			"n_requests",
 		);
-		entry.output += count(
+		const output = count(
 			"output_tokens",
 			"completion_tokens",
 			"generated_tokens_total",
 		);
-		entry.input +=
+		const input =
 			field("uncached_input_tokens") !== undefined
 				? count("uncached_input_tokens") +
 					[
@@ -74,6 +78,18 @@ export function parseUsage(text: string) {
 						)
 						.reduce((n, k) => n + count(k), 0)
 				: count("input_tokens", "prompt_tokens", "context_tokens_total");
+		if (!requests) {
+			if (input || output)
+				throw Error(`Row ${index + 2} has tokens but no requests.`);
+			continue;
+		}
+		entry.requests += requests;
+		entry.output += output;
+		entry.input += input;
+		if (
+			![entry.requests, entry.output, entry.input].every(Number.isSafeInteger)
+		)
+			throw Error("CSV totals exceed the supported range.");
 		totals.set(match.name, entry);
 	}
 	const parsed = lines.safeParse(

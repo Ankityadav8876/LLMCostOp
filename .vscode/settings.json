@@ -1,0 +1,17 @@
+{
+  "files.exclude": {
+    "**/node_modules": true,
+    "dist": true,
+    ".data": true,
+    ".devdata": true,
+    ".lighthouse": true,
+    "test-results": true
+  },
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.expand": false,
+  "explorer.fileNesting.patterns": {
+    "README.md": "ARCHITECTURE.md, BUILD_LOG.md, CUSTOMER_CONVERSATIONS.md, GTM.md, INTEGRATIONS.md, LANDING_COPY.md, LAUNCH.md, METRICS.md, MODEL_TIERS.md, PRICING_SOURCES.md, PROMPTS.md, REQUIREMENTS.md, RETRO.md, TESTS.md, UNIT_ECONOMICS.md",
+    "package.json": "package-lock.json, biome.json, tsconfig.json, vite.config.ts, playwright.config.ts",
+    "Dockerfile": ".dockerignore"
+  }
+}

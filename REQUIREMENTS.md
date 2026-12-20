@@ -27,7 +27,7 @@ Private local build reviewed on 2026-12-18. The application can be demonstrated 
 
 The 2026-12-18 Lighthouse 12.8.2 mobile run on the local calculator scored performance 89, accessibility 100, best practices 100. The first performance score was 76 before compression and font preloading. The assignment requires 85, 90 and 90 on the deployed origin. Local scores cannot establish compliance there.
 
-The test suite has 18 unit tests, four API tests with simulated providers and two Chrome flows. See TESTS.md. The Dockerfile has not been built in this environment.
+The test suite has 24 unit tests, five API tests with simulated providers and three Chrome flows. See TESTS.md. A local Docker build was interrupted by insufficient disk space. Verify it separately if deploying via Docker.
 
 ## Optional features
 

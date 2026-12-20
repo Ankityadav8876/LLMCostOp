@@ -245,12 +245,18 @@ export function Graphs({ result }: { result: Report }) {
 	const [months, change] = useState(12);
 	const [selected, pick] = useState(0);
 	const { current, optimized, savings, rows } = result;
-	const contributions = Object.keys(rows[0].changes).map((key) => ({
+	// PostgreSQL JSONB does not preserve insertion order. Keep lever colors stable.
+	const contributions = (
+		[
+			"Model switch",
+			"Smart routing",
+			"Prompt caching",
+			"Batch processing",
+			"Meterline commitment",
+		] as const
+	).map((key) => ({
 		key,
-		value: rows.reduce(
-			(sum, r) => sum + r.changes[key as keyof typeof r.changes],
-			0,
-		),
+		value: rows.reduce((sum, r) => sum + r.changes[key], 0),
 	}));
 	const peak = Math.max(
 		...contributions.map((v) => Math.abs(v.value)),

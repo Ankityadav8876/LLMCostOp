@@ -3,12 +3,19 @@ import pg from "pg";
 import { z } from "zod";
 import type { Report } from "../../shared/engine";
 import { env } from "./config";
+import { postgresOptions } from "./postgres";
 export const db: {
 	query: (q: string, p: unknown[]) => Promise<{ rows: unknown[] }>;
 	close?: () => Promise<void>;
 } = env.DATABASE_URL
-	? new pg.Pool({ connectionString: env.DATABASE_URL })
+	? new pg.Pool(postgresOptions(env.DATABASE_URL))
 	: new PGlite(env.DATA_DIR || ".data");
+// A hosted database can close an idle connection. Let the pool replace it.
+if (db instanceof pg.Pool) {
+	db.on("error", (error) =>
+		console.error("Idle database connection closed", error.name),
+	);
+}
 export const sql = async (query: string, params: unknown[] = []) =>
 	(await db.query(query, params)).rows as Record<string, unknown>[];
 await sql(

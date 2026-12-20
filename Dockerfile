@@ -12,6 +12,7 @@ COPY --from=build /app/dist ./dist
 COPY package.json ./
 COPY server/src ./server/src
 COPY shared ./shared
+COPY scripts ./scripts
 ENV HOST=0.0.0.0 PORT=3000 DATA_DIR=/home/node/.data
 USER node
 EXPOSE 3000

@@ -1,4 +1,25 @@
 import { test, expect } from "@playwright/test";
+test("manual duplication, unfinished drafts and resetting an invalid input", async ({
+	page,
+}) => {
+	await page.addInitScript(() => {
+		localStorage.setItem("history", "[null]");
+		localStorage.setItem("marks", "[42]");
+	});
+	await page.goto("/");
+	await page.getByRole("button", { name: "Duplicate workload" }).click();
+	await expect(page.locator(".bill")).toContainText("$6,400");
+	const requests = page.getByLabel("Requests / month");
+	await requests.first().fill("");
+	await page.reload();
+	await expect(requests).toHaveCount(2);
+	await expect(requests.first()).toHaveValue("");
+	await page.getByRole("button", { name: "Remove workload" }).last().click();
+	await requests.first().fill("1000000001");
+	await page.getByRole("button", { name: "Reset workload" }).click();
+	await page.getByText("Calculate savings").click();
+	await expect(page.getByText("Your savings report")).toBeVisible();
+});
 
 test("local workflow", async ({ page, request }) => {
 	const base = "/";

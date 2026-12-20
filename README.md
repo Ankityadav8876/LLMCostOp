@@ -1,5 +1,7 @@
 # Tokenwise
 
+[Open in VS Code, check the database and deploy](DEPLOYMENT.md)
+
 Tokenwise helps engineers and founders estimate how much of their LLM bill they could save by changing models, routing requests and using discounts. It combines multiple workloads into one shareable cost report with a breakdown for each task.
 
 [Manual form](screens/home.png) · [AI intake](screens/intake.png) · [Report](screens/report.png) · [Local demo](screens/demo.webm)

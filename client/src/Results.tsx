@@ -97,19 +97,20 @@ export function Results({ id }: { id: string }) {
 				<details>
 					<summary>How we calculated this</summary>
 					<p>
-						We compare a full switch against routing 30% to an economy model for
-						balanced workloads. This assumes roughly one easy request in three
-						can be identified by rules. Frontier tasks never route down.
-						Negative contributions mean higher list prices.
+						We compare a full switch against routing up to 30% to an economy
+						model for balanced workloads. This assumes roughly one easy request
+						in three can be identified by rules. Frontier tasks never route
+						down. Negative contributions mean higher list prices.
 					</p>
 					<p>
 						We price the selected traffic using a 90% cache hit scenario for
 						prefixes of 512 tokens on listed Claude models, 4,096 on Gemini and
-						1,024 elsewhere. On delayable traffic we use the larger of cache
-						savings and 50% batch savings where available. Meterline’s
-						hypothetical 20% commitment applies last to remaining spend. No
-						existing discounts assumed. Test quality, cache eligibility and
-						actual hit rates before migrating.
+						1,024 elsewhere. We round eligible volumes down to whole requests.
+						We compare caching alone with half-price batching plus caching on
+						the remaining requests. Each model starts with a cold cache.
+						Meterline’s hypothetical 20% commitment applies last to remaining
+						spend. No existing discounts assumed. Test quality, cache
+						eligibility and actual hit rates before migrating.
 					</p>
 				</details>
 			</section>
@@ -126,6 +127,7 @@ export function Results({ id }: { id: string }) {
 						optimized,
 						target,
 						route,
+						routedRequests,
 						reason,
 						options,
 						changes,
@@ -154,7 +156,7 @@ export function Results({ id }: { id: string }) {
 								{blocked
 									? "No qualifying switch"
 									: route
-										? `30% to ${target}`
+										? `${routedRequests?.toLocaleString() ?? "30%"} to ${target}`
 										: target}{" "}
 								<strong>{money(optimized)}</strong>
 							</div>
@@ -176,7 +178,7 @@ export function Results({ id }: { id: string }) {
 										["Keep current model", alternatives.stayCost],
 										[`Use ${alternatives.switchName}`, alternatives.switchCost],
 										[
-											`Route 30% to ${alternatives.routeName}`,
+											`Route ${alternatives.routeRequests?.toLocaleString() ?? "30%"} to ${alternatives.routeName}`,
 											alternatives.routeCost,
 										],
 									].map(([name, value]) => (
