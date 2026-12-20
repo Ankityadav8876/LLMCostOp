@@ -26,14 +26,13 @@
 **Shipped today:** Added a read-only Neon connection check and verified the reports, leads and quotas tables. Fixed fractional request routing, cache calculations and draft recovery. All 24 unit tests, 5 API tests and 3 browser tests passed locally.
 **Learned:** A single request cannot be split between models. Routing now rounds down to whole requests, and each model accounts for its own first cache miss.
 **Stuck on:** The local network failed to resolve the Neon hostname. An optional DNS fallback restored connectivity while keeping TLS verification enabled. Low disk space also interrupted the Docker build.
-**Tomorrow:** Verify the Docker build in CI, start the container locally and check Neon from inside it.
+**Tomorrow:** Verify the Docker build in CI, start the container locally and check Neon from inside it.  Check the GitHub Actions results, deploy to Render and verify a shared report and mobile Lighthouse scores on the live URL
 
 ## Day 5 — 2026-12-21
 **Hours worked:** Not recorded.
 **Shipped today:** Updated `.dockerignore` and added manual runs and a Docker build job to GitHub Actions. Started Tokenwise on port 8080, verified Docker health and checked all three Neon tables from inside the container. Created a silent 70-second demo covering CSV import, savings charts and mobile reports.
 **Learned:** Docker passed the quotes around the database URL through to the application. Checking the stopped container's logs revealed why startup failed before the container name conflict appeared.
 **Stuck on:** The failed container still owned the name. I renamed it as a backup, removed the outer quotes from the affected local environment values and started a fresh container. The homepage returned HTTP 200 and Docker reported it healthy.
-**Tomorrow:** Check the GitHub Actions results, deploy to Render and verify a shared report and mobile Lighthouse scores on the live URL.
 
 
 
